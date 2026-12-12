@@ -1,0 +1,5 @@
+{
+    "name": "BrainEngine.Duel.Demo",
+    "rootNamespace": "BrainEngine.Duel.Demo",
+    "references": ["BrainEngine.Duel"]
+}

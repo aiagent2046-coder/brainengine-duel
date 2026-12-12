@@ -12,7 +12,7 @@ permissions:
 jobs:
   replay:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,3 +26,31 @@ jobs:
         run: python -m pip install -r reference/requirements.txt
       - name: Compare the recording with fresh predictions
         run: python reference/replay.py --check
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compare C# with Python and record paired series
+        run: |
+          python tests/generate_cases.py > "$RUNNER_TEMP/extended.json"
+          dotnet run -c Release --project tests -- reference/duel-v1.json "$RUNNER_TEMP/extended.json" "$RUNNER_TEMP/matches.json"
+          dotnet build -c Release benchmark
+      - name: Compare the browser opponent with Python and C#
+        run: |
+          node tests/check-web.cjs reference/duel-v1.json "$RUNNER_TEMP/extended.json"
+          node tests/check-arena.cjs "$RUNNER_TEMP/matches.json"
+      - name: Test the pilot report and package the games
+        run: |
+          python -m unittest discover -s tests -p 'test_*.py'
+          python tools/build.py
+      - name: Complete the offline pilot in Chrome and validate its export
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-fund --no-audit playwright-core@1.58.2
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tests/play-browser.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brainengine-duel
+          path: dist/
+          if-no-files-found: error

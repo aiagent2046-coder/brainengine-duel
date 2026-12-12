@@ -2,7 +2,48 @@
 
 Can a player teach a rival a habit, then beat it by breaking the pattern?
 
-This repository holds the reference replay for an adaptive duelist. The first milestone is a reproducible sequence of 24 decisions. The offline Unity opponent and playable arena are planned.
+Play three rounds against an offline opponent. It locks a move before seeing yours and can learn from earlier turns in the same series. No account, API key, server or LLM is involved.
+
+## Play
+
+Download the `brainengine-duel` artifact from a [successful build](https://github.com/aiagent2046-coder/brainengine-duel/actions/workflows/replay.yml) and extract it. Open **BrainEngine-Duel.html** in a modern browser. Alternatively, open [web/index.html](web/index.html) from a local checkout with its scripts and stylesheet alongside it.
+
+The interface is in Russian. Click a move or press **1** Attack, **2** Block, **3** Dodge, **4** Heal or **5** Focus. Repeat **1 → 1 → 3** several times, then try **2 → 2 → 1**. Open **Разбор ходов** to see the prediction and reason behind any completed response. Switch **Адаптация** off to play the fixed strategy from a fresh start.
+
+Each round lasts up to 12 turns. More HP wins the round, with no point on a tie. Take more rounds to win the series. [Rules and turn order](docs/turns.md) cover recovery, distance and the counter limit.
+
+## Build the offline packages
+
+Run from the repository root with Python 3.11 or newer. Packaging uses only the standard library. Playing the HTML files needs only a browser.
+
+```sh
+python3 tools/build.py
+```
+
+| Output in `dist/` | Purpose |
+| --- | --- |
+| `BrainEngine-Duel.html` | Standalone game with a strategy switch and turn history. |
+| `BrainEngine-Duel-Pilot.html` | Participant entry point with opponent identities hidden. |
+| `BrainEngine-Duel-Pilot.zip` | Both HTML files, [facilitator guide](docs/pilot.md) and local report tool. |
+| `BrainEngine-Duel-Unity.zip` | C# sources and editor menu to create the arena and build a player. [Unity setup](docs/unity.md). |
+
+Use the participant file for a blind comparison. Each player rates two opponents and can request a rematch. An explicit download saves the paired sessions as one JSON file. Keep completed forms outside Git. The pilot needs actual players before it can answer the opening question.
+
+## Use the C# opponent
+
+[Runtime](Runtime) targets .NET Standard 2.1 with C# 9. It has no Unity or network dependencies. In Unity, import the source kit and choose **BrainEngine Duel → 1. Create or open arena**. The editor builds the scene locally. The archive contains sources, so you need Unity Editor to play the Unity version.
+
+```csharp
+using BrainEngine.Duel;
+
+var arena = new DuelArena(seed: 41, adaptive: true, reactionTicks: 6);
+// The response is already locked at this point.
+arena.Submit(DuelAction.Attack, tick: 10);
+if (arena.Resolve(tick: 16))
+    System.Console.WriteLine($"{arena.LastTurn.Response} via {arena.LastTurn.Reason}");
+```
+
+Poll `Resolve` from the game clock. After the round, call `NextRound(tick)` to retain memory. Create a new arena for another series. For a different game loop, use [DuelSession](Runtime/DuelSession.cs) directly.
 
 ## Watch the switch
 
@@ -35,16 +76,25 @@ python3 -m venv .venv
 
 Use `--write` only when intentionally updating the reference. Review the change to the JSON alongside the model or input changes.
 
-## How the duel works
+## Verify both runtimes
 
-1. Capture visible distance and ability state at the start of a turn.
-2. Predict the next action and record the policy zone before revealing the player's choice.
-3. Reveal the choice, update the model and apply feedback once.
+After installing the pinned Python model above, use .NET 8 SDK and Node 22 from the repository root. These commands use a temporary directory on Linux.
 
-The [turn contract](docs/turns.md) defines the data a future C# implementation must reproduce. The [playtest plan](docs/pilot.md) explains how we will compare a fixed opponent with an adaptive one.
+```sh
+work=$(mktemp -d)
+.venv/bin/python tests/generate_cases.py > "$work/extended.json"
+dotnet run -c Release --project tests -- reference/duel-v1.json "$work/extended.json" "$work/matches.json"
+node tests/check-web.cjs reference/duel-v1.json "$work/extended.json"
+node tests/check-arena.cjs "$work/matches.json"
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+Both implementations compare 24 recorded turns and 1,600 generated turns with Python. The browser engine also replays eight complete C# series, checking responses, decision reasons, health, cooldown and scoring. The [workflow](.github/workflows/replay.yml) builds the packages and plays a synthetic pilot in offline Chrome through JSON export and analysis. Unity Editor and standalone Unity players require separate verification.
+
+Run `dotnet run -c Release --project benchmark` to measure the median and 95th percentile of a warmed-up decision on your machine. It times selection, release and feedback at zero delay. Rendering, arena scoring and session creation are outside the measurement.
 
 ## Related projects
 
 - [kristina-brain-core](https://github.com/donjonson-hash/kristina-brain-core) maintains the reference predictor and counter policy.
 - [Brainengine](https://github.com/aiagent2046-coder/Brainengine) maintains the SDK, server gateway and networked Unity examples.
-- **BrainEngine Duel** owns this recorded scenario and the planned local Unity implementation.
+- **BrainEngine Duel** owns the arena, offline implementations, replay checks and pilot. See the [upstream notice](Runtime/NOTICE.txt) and [Apache 2.0 text](Runtime/Apache-2.0.txt) for the adapted model.

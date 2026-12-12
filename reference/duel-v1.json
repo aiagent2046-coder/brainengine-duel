@@ -1,0 +1,445 @@
+{
+  "schema": "duel",
+  "version": 1,
+  "actions": [
+    "attack",
+    "block",
+    "dodge",
+    "heal",
+    "idle"
+  ],
+  "turns": [
+    {
+      "turn": 1,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.2,
+      "zone": "default",
+      "probabilities": {
+        "attack": 0.2,
+        "block": 0.2,
+        "dodge": 0.2,
+        "heal": 0.2,
+        "idle": 0.2
+      },
+      "action": "attack"
+    },
+    {
+      "turn": 2,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.85,
+      "zone": "counter",
+      "probabilities": {
+        "attack": 0.85,
+        "block": 0.0375,
+        "dodge": 0.0375,
+        "heal": 0.0375,
+        "idle": 0.0375
+      },
+      "action": "attack"
+    },
+    {
+      "turn": 3,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.9614182255470674,
+      "zone": "counter",
+      "probabilities": {
+        "attack": 0.9614182255470674,
+        "block": 0.009645443613233167,
+        "dodge": 0.009645443613233167,
+        "heal": 0.009645443613233167,
+        "idle": 0.009645443613233167
+      },
+      "action": "dodge"
+    },
+    {
+      "turn": 4,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.6001615289444513,
+      "zone": "mixed",
+      "probabilities": {
+        "attack": 0.6001615289444513,
+        "block": 0.027007490421722423,
+        "dodge": 0.3188159997903815,
+        "heal": 0.027007490421722423,
+        "idle": 0.027007490421722423
+      },
+      "action": "attack"
+    },
+    {
+      "turn": 5,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.6481351428533363,
+      "zone": "mixed",
+      "probabilities": {
+        "attack": 0.6481351428533363,
+        "block": 0.013694535841898498,
+        "dodge": 0.31078124962096826,
+        "heal": 0.013694535841898498,
+        "idle": 0.013694535841898498
+      },
+      "action": "attack"
+    },
+    {
+      "turn": 6,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.6542937040001976,
+      "zone": "mixed",
+      "probabilities": {
+        "attack": 0.6542937040001976,
+        "block": 0.008865846994041821,
+        "dodge": 0.31910875501767705,
+        "heal": 0.008865846994041821,
+        "idle": 0.008865846994041821
+      },
+      "action": "dodge"
+    },
+    {
+      "turn": 7,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.7988560485660363,
+      "zone": "counter",
+      "probabilities": {
+        "attack": 0.7988560485660363,
+        "block": 0.005548280497704184,
+        "dodge": 0.18449910994085114,
+        "heal": 0.005548280497704184,
+        "idle": 0.005548280497704184
+      },
+      "action": "attack"
+    },
+    {
+      "turn": 8,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.7100619421205505,
+      "zone": "mixed",
+      "probabilities": {
+        "attack": 0.7100619421205505,
+        "block": 0.0033598199307166283,
+        "dodge": 0.2798585980872997,
+        "heal": 0.0033598199307166283,
+        "idle": 0.0033598199307166283
+      },
+      "action": "attack"
+    },
+    {
+      "turn": 9,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "dodge",
+      "top_probability": 0.5663920063931738,
+      "zone": "mixed",
+      "probabilities": {
+        "attack": 0.42666776592260985,
+        "block": 0.0023134092280721365,
+        "dodge": 0.5663920063931738,
+        "heal": 0.0023134092280721365,
+        "idle": 0.0023134092280721365
+      },
+      "action": "dodge"
+    },
+    {
+      "turn": 10,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.9133692998691882,
+      "zone": "counter",
+      "probabilities": {
+        "attack": 0.9133692998691882,
+        "block": 0.0012760603949234944,
+        "dodge": 0.0828025189460412,
+        "heal": 0.0012760603949234944,
+        "idle": 0.0012760603949234944
+      },
+      "action": "attack"
+    },
+    {
+      "turn": 11,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.7982336229538336,
+      "zone": "counter",
+      "probabilities": {
+        "attack": 0.7982336229538336,
+        "block": 0.0008100355968537942,
+        "dodge": 0.19933627025560505,
+        "heal": 0.0008100355968537942,
+        "idle": 0.0008100355968537942
+      },
+      "action": "attack"
+    },
+    {
+      "turn": 12,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "dodge",
+      "top_probability": 0.7608028019925323,
+      "zone": "counter",
+      "probabilities": {
+        "attack": 0.23758219064092992,
+        "block": 0.0005383357888459282,
+        "dodge": 0.7608028019925323,
+        "heal": 0.0005383357888459282,
+        "idle": 0.0005383357888459282
+      },
+      "action": "dodge"
+    },
+    {
+      "turn": 13,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.9629972960290524,
+      "zone": "counter",
+      "probabilities": {
+        "attack": 0.9629972960290524,
+        "block": 0.00033953213813051205,
+        "dodge": 0.035984107556556094,
+        "heal": 0.00033953213813051205,
+        "idle": 0.00033953213813051205
+      },
+      "action": "block"
+    },
+    {
+      "turn": 14,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.590806789525232,
+      "zone": "mixed",
+      "probabilities": {
+        "attack": 0.590806789525232,
+        "block": 0.088765578645082,
+        "dodge": 0.3058885227079456,
+        "heal": 0.007269554560870192,
+        "idle": 0.007269554560870192
+      },
+      "action": "block"
+    },
+    {
+      "turn": 15,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "block",
+      "top_probability": 0.4662480194894611,
+      "zone": "default",
+      "probabilities": {
+        "attack": 0.34612163680109365,
+        "block": 0.4662480194894611,
+        "dodge": 0.17936947390564675,
+        "heal": 0.004130434901899285,
+        "idle": 0.004130434901899285
+      },
+      "action": "attack"
+    },
+    {
+      "turn": 16,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.5416874491437875,
+      "zone": "mixed",
+      "probabilities": {
+        "attack": 0.5416874491437875,
+        "block": 0.08181112809553018,
+        "dodge": 0.370075553790906,
+        "heal": 0.0032129344848881476,
+        "idle": 0.0032129344848881476
+      },
+      "action": "block"
+    },
+    {
+      "turn": 17,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.5348286931424665,
+      "zone": "mixed",
+      "probabilities": {
+        "attack": 0.5348286931424665,
+        "block": 0.24110829925147367,
+        "dodge": 0.21481875252022345,
+        "heal": 0.004622127542918222,
+        "idle": 0.004622127542918222
+      },
+      "action": "block"
+    },
+    {
+      "turn": 18,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.5533090647559107,
+      "zone": "mixed",
+      "probabilities": {
+        "attack": 0.5533090647559107,
+        "block": 0.27333075200810913,
+        "dodge": 0.1663489310925241,
+        "heal": 0.003505626071728052,
+        "idle": 0.003505626071728052
+      },
+      "action": "attack"
+    },
+    {
+      "turn": 19,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.4201249034481737,
+      "zone": "default",
+      "probabilities": {
+        "attack": 0.4201249034481737,
+        "block": 0.3624354966277084,
+        "dodge": 0.21173364322708235,
+        "heal": 0.002852978348517759,
+        "idle": 0.002852978348517759
+      },
+      "action": "block"
+    },
+    {
+      "turn": 20,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "block",
+      "top_probability": 0.5363712710281441,
+      "zone": "mixed",
+      "probabilities": {
+        "attack": 0.35892175992660547,
+        "block": 0.5363712710281441,
+        "dodge": 0.10063384106710493,
+        "heal": 0.0020365639890727585,
+        "idle": 0.0020365639890727585
+      },
+      "action": "block"
+    },
+    {
+      "turn": 21,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.7185098991674235,
+      "zone": "mixed",
+      "probabilities": {
+        "attack": 0.7185098991674235,
+        "block": 0.2229017001815698,
+        "dodge": 0.05633937068519107,
+        "heal": 0.0011245149829078333,
+        "idle": 0.0011245149829078333
+      },
+      "action": "attack"
+    },
+    {
+      "turn": 22,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "block",
+      "top_probability": 0.672917516478496,
+      "zone": "mixed",
+      "probabilities": {
+        "attack": 0.19912875648364486,
+        "block": 0.672917516478496,
+        "dodge": 0.1263630046999187,
+        "heal": 0.0007953611689702082,
+        "idle": 0.0007953611689702082
+      },
+      "action": "block"
+    },
+    {
+      "turn": 23,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "block",
+      "top_probability": 0.7743244861376815,
+      "zone": "counter",
+      "probabilities": {
+        "attack": 0.19817683449548285,
+        "block": 0.7743244861376815,
+        "dodge": 0.0264782781947242,
+        "heal": 0.0005102005860557373,
+        "idle": 0.0005102005860557373
+      },
+      "action": "block"
+    },
+    {
+      "turn": 24,
+      "features": {
+        "distance": "near",
+        "ability": "ready"
+      },
+      "top_action": "attack",
+      "top_probability": 0.8280117729386697,
+      "zone": "counter",
+      "probabilities": {
+        "attack": 0.8280117729386697,
+        "block": 0.15574177197063396,
+        "dodge": 0.015654683981863676,
+        "heal": 0.00029588555441638326,
+        "idle": 0.00029588555441638326
+      },
+      "action": "attack"
+    }
+  ]
+}

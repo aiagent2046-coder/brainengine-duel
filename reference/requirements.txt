@@ -1,0 +1,2 @@
+# Only needed for --check and --write. The core imports FastAPI on startup.
+kristina-brain-core[cloud] @ git+https://github.com/donjonson-hash/kristina-brain-core.git@a96cb11ab09f22425df01c9e3c62f46bae94e605

@@ -1,0 +1,28 @@
+name: Verify duel replay
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Play the recording without third-party packages
+        run: python -I -S reference/replay.py
+      - name: Install the reference model
+        run: python -m pip install -r reference/requirements.txt
+      - name: Compare the recording with fresh predictions
+        run: python reference/replay.py --check

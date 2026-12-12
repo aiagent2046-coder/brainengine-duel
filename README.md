@@ -25,6 +25,8 @@ A knockout ends the round. At 60 seconds, higher HP wins. A draw awards no point
 
 Use **Разбор боя** to review the fight. Switch **Адаптация** off to compare the same rules without forecast-based adjustments. Choose **Сначала** to restart with a fresh memory.
 
+Fight review now shows both the forecast label and the accepted moves that overlap each interval. A single `block` label can include an entire counterattack. See the [paired replays and practical limits](docs/onyx-replay.md) for the guard and recovery changes.
+
 ## Build the offline packages
 
 Run from the repository root with Python 3.11 or newer. Packaging uses only the standard library. Playing the HTML files needs only a browser.
@@ -111,6 +113,8 @@ dotnet run -c Release --project tests -- reference/duel-v1.json "$work/extended.
 node tests/check-web.cjs reference/duel-v1.json "$work/extended.json"
 node tests/check-arena.cjs "$work/matches.json"
 node tests/check-arcade.cjs "$work/arcade.json"
+node tests/check-decisions.cjs
+node benchmark/arcade.cjs --timeline --seeds 12
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 

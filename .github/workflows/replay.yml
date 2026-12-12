@@ -42,6 +42,8 @@ jobs:
           node tests/check-web.cjs reference/duel-v1.json "$RUNNER_TEMP/extended.json"
           node tests/check-arena.cjs "$RUNNER_TEMP/matches.json"
           node tests/check-arcade.cjs "$RUNNER_TEMP/arcade.json"
+          node tests/check-decisions.cjs
+          node benchmark/arcade.cjs --timeline --seeds 12
       - name: Test the pilot report and package the games
         run: |
           python -m unittest discover -s tests -p 'test_*.py'

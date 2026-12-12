@@ -1,0 +1,6 @@
+{
+    "name": "BrainEngine.Duel.Editor",
+    "rootNamespace": "BrainEngine.Duel.Editor",
+    "references": ["BrainEngine.Duel.Demo"],
+    "includePlatforms": ["Editor"]
+}

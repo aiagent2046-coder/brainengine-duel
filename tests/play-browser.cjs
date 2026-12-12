@@ -90,11 +90,15 @@ async function inspectGame(context) {
   await page.evaluate(() => window.runFrames(20));
   assert.equal(await page.locator('#timer').textContent(), frozen, 'The clock ran during pause.');
   await click(page, '#analysis');
-  // The first guard and the following counter both belong to the second sample.
-  await page.selectOption('#moment', '1');
+  // The second interval contains a held guard and the entire counter.
+  assert.equal(await page.locator('#moment').inputValue(), '1');
   const actions = await page.locator('#timeline').innerText();
   assert.match(actions, /Контратака.*24 HP/, 'Missing the actual counter in fight review');
-  await page.selectOption('#moment', '0');
+  await page.evaluate(() => {
+    const select = document.querySelector('#moment');
+    select.value = '0';
+    select.dispatchEvent(new Event('change'));
+  });
   assert.match(await page.locator('#timeline').innerText(), /Блок/, 'Missing the initial guard');
   await page.close();
 }

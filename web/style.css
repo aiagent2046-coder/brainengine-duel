@@ -96,6 +96,7 @@ dialog,#inspector{color:#f4f7ff;background:#111a2e;border:1px solid #40506a;padd
 #timeline time{font-variant-numeric:tabular-nums;color:#b3c1d8;font-size:13px}
 #timeline .player{color:#67ede6}
 #timeline .rival{color:#ffae93}
+#timeline li.empty{display:block;color:#b3c1d8}
 @media(max-width:540px){#timeline li{grid-template-columns:1fr auto;gap:4px}#timeline span{grid-column:1/-1}}
 dialog{width:min(510px,95vw);max-height:91dvh}
 dialog::backdrop{background:#050914cc;backdrop-filter:blur(4px)}

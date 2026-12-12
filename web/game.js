@@ -453,6 +453,13 @@
       interrupted:"прервано",roundEnd:"конец раунда"};
     const start=turn.tick-(turn.tick-1)%45;
     const items=match.timeline.filter(e=>e.round===turn.round && e.tick<=turn.tick && (!e.endTick || e.endTick>=start));
+    if(!items.length) {
+      const note=document.createElement("li");
+      note.textContent="Новых действий пока нет. Бойцы завершают предыдущие движения.";
+      note.className="empty";
+      $("timeline").replaceChildren(note);
+      return;
+    }
     $("timeline").replaceChildren(...items.map(e=>{
       const li=document.createElement("li");
       const name=e.side==="player"?"Вега":"Оникс";
@@ -496,6 +503,8 @@
       text($("detail"),`Прогноз — «${names[r.top_action]}» (${Math.round(r.top_probability*100)}%). ${label} Здоровье — ${r.player_hp} и ${r.rival_hp} HP.`);
       showActions(r);
     };
+    if(closed && history.length>closed && history[closed-1].round===match.round)
+      $("moment").value=String(closed-1);
     $("moment").onchange();
     panel.scrollIntoView({block:"nearest"});
   };

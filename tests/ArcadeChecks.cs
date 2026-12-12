@@ -14,6 +14,7 @@ internal static class ArcadeChecks
         TimedRounds();
         BlockingAndCounter();
         Recovery();
+        RepeatKickRecovery();
         if (path != null) WriteTraces(path);
         Console.WriteLine("Arcade timing, guard, counters and healing passed.");
     }
@@ -130,6 +131,22 @@ internal static class ArcadeChecks
         if (defensive && rival.Action == ArcadeAction.Heal) return Left;
         if (fight.Tick % 21 == 0) return fight.Tick % 63 == 0 ? Kick : Punch;
         return Right;
+    }
+
+    private static void RepeatKickRecovery()
+    {
+        var fight = new ArcadeFight(41, true, recordTimeline: true);
+        for (int t = 1; t <= 236; t++)
+        {
+            fight.Step((t - 1) % 63 == 0 ? Kick : None);
+            if (t == 163) Check(fight.Rival.CounterTicks == 48, "Missed the third kick.");
+            if (t == 164) Check(fight.Rival.Action == ArcadeAction.Heal, "Lost recovery window.");
+        }
+        Check(fight.Rival.Hp == 90 && fight.Rival.Heals == 1, "Recovery did not finish as expected.");
+        int accepted = 0;
+        foreach (ArcadeCommand row in fight.Timeline)
+            if (row.Side == "player" && row.Action == ArcadeAction.Kick) accepted++;
+        Check(accepted == 3, "The ignored press in recoil became an accepted attack.");
     }
 
     private static object Snapshot(FighterState f) => new

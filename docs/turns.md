@@ -48,6 +48,20 @@ The predictor uses the same five labels as the original Python recording. It rec
 
 Both modes learn from completed intervals. Mode A follows the base rules. Mode B can also use the current prediction to guard against a likely attack, favor a kick against repeated blocking or favor a punch against healing. The computer still needs to block a strike to earn a counter.
 
+### Guard and recovery
+
+After ten visible wind-up ticks, Onyx holds a chosen guard through contact if the remaining guard covers the cost of that move. He can drop a weak guard. A punch needs 30 guard and a kick needs 45. The same costs apply to both fighters.
+
+The opponent estimates whether an incoming strike or a later approach and strike can connect during the next 72 ticks. This includes the remaining commitment time, movement and the advance during wind-up. Onyx can heal immediately after a block when the attacker needs 59 more ticks to recover and another 18 to connect. A potentially decisive counter takes priority. At low HP, Onyx can also gamble on a sustained defensive pause. A player who notices this can still interrupt the heal.
+
+### Action log
+
+Use `new ArcadeFight(41, true, true)` in either runtime to record the match. Read `fight.Timeline` in C# or `fight.timeline` in JavaScript. The default constructor skips recording. The browser enables the log for regular and pilot matches. It only exports data on the participant's download action.
+
+Each row has a one-based match-wide `id`, a side, an accepted action, its walking direction, its starting `round` and `tick`, and the `turn` number of the forecast in force at that tick. Stun and recoil do not create voluntary actions. A continuous guard spans intervals. A counter's `replyTo` identifies the opposing strike that was blocked, even if the counter misses. Other actions use zero.
+
+The same row gains an `outcome`, `endTick` and HP `amount`. While pending the end tick is zero. A release records the tick that replaces a held command. Contact records its actual tick. Both simultaneous strikes resolve before unfinished actions are cancelled. A round ending during an action produces `roundEnd`. The log is observational and never feeds actions back into the predictor.
+
 ### Thresholds and history
 
 [CounterPolicy](../Runtime/CounterPolicy.cs) starts with thresholds of 0.45 for `mixed` and 0.70 for `counter`. Lower confidence gives `default`. Each completed observation updates the thresholds once. With the default learning rate of 0.02, the counter threshold moves up by 0.019 on an incorrect counter recommendation and down by 0.001 otherwise. The mixed threshold moves up by 0.017 on an incorrect non-default recommendation and down by 0.003 otherwise. Both have a floor of zero.

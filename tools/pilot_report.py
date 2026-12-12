@@ -12,6 +12,12 @@ ACTIONS = ("attack", "block", "dodge", "heal", "idle")
 CLASSIC = "brainengine-duel/pilot-1"
 ARCADE = "brainengine-duel/arcade-1"
 STATS = ("blocks", "counters", "heals", "interrupts")
+HITS = ("hit", "break", "interrupt")
+OUTCOMES = {
+    **dict.fromkeys(("stand", "walk", "guard"), ("released",)),
+    **dict.fromkeys(("punch", "kick", "counter"), (*HITS, "miss", "blocked")),
+    "heal": ("healed",),
+}
 
 
 def require(condition, message):
@@ -82,6 +88,46 @@ def validate_stats(stats, rounds):
                 "too many healing attempts")
 
 
+def validate_timeline(rows, turns, stats):
+    """Match accepted actions to their start interval, even when contact comes later."""
+    require(isinstance(rows, list) and rows, "missing timeline actions")
+    final = {row["round"]: row["tick"] for row in turns}
+    counts = {"player": Counter(), "rival": Counter()}
+    answered = set()
+    for i, row in enumerate(rows, 1):
+        require(isinstance(row, dict) and integer(row.get("id"), i, i)
+                and integer(row.get("turn"), 1, len(turns)), "invalid timeline id or turn")
+        n = row["turn"]
+        sample = turns[n - 1]
+        r = sample["round"]
+        start = turns[n - 2]["tick"] + 1 if n > 1 and turns[n - 2]["round"] == r else 1
+        require(integer(row.get("round"), r, r) and integer(row.get("tick"), start, sample["tick"])
+                and integer(row.get("endTick"), row["tick"], final[r]), "invalid timeline interval")
+        side, action, outcome = row.get("side"), row.get("action"), row.get("outcome")
+        require(side in ("player", "rival") and isinstance(action, str) and action in OUTCOMES,
+                "invalid timeline action")
+        require(outcome in (*OUTCOMES[action], "interrupted", "roundEnd")
+                and integer(row.get("amount"), 0, 100), "invalid timeline outcome")
+        if action == "counter":
+            reply = row.get("replyTo")
+            require(integer(reply, 1, i - 1) and reply not in answered, "invalid counter link")
+            attack = rows[reply - 1]
+            require(attack["side"] != side and attack["outcome"] == "blocked" and attack["round"] == r
+                    and 1 <= row["tick"] - attack["endTick"] <= 48, "counter outside block window")
+            answered.add(reply)
+            counts[side]["counters"] += outcome in HITS
+        else:
+            require(integer(row.get("replyTo"), 0, 0), "unexpected counter link")
+        if outcome == "blocked":
+            counts["rival" if side == "player" else "player"]["blocks"] += 1
+        if outcome == "healed":
+            counts[side]["heals"] += 1
+        if outcome == "interrupt":
+            counts[side]["interrupts"] += 1
+    require(all(counts[side][key] == stats[side][key] for side in counts for key in STATS),
+            "timeline disagrees with combat stats")
+
+
 def validate(record):
     require(isinstance(record, dict) and record.get("format") in (CLASSIC, ARCADE), "unknown format")
     arcade = record["format"] == ARCADE
@@ -97,6 +143,8 @@ def validate(record):
         rounds = validate_turns(series.get("turns"), arcade)
         if arcade:
             validate_stats(series.get("stats"), rounds)
+            if "timeline" in series:
+                validate_timeline(series["timeline"], series["turns"], series["stats"])
 
 
 def rate(n, total):
@@ -143,6 +191,17 @@ def combat_summary(group):
         totals = [sum(s["stats"][side][key] for s in group) for key in STATS]
         yield (f"  {side.capitalize()} | blocks {totals[0]}, counter hits {totals[1]}, "
                f"heals {totals[2]}, heals interrupted on opponent {totals[3]}")
+    recorded = [s for s in group if "timeline" in s]
+    if recorded:
+        starts = hits = hidden = 0
+        for series in recorded:
+            for row in series["timeline"]:
+                if row["side"] == "player" and row["action"] == "counter":
+                    starts += 1
+                    hits += row["outcome"] in HITS
+                    hidden += series["turns"][row["turn"] - 1]["action"] != "attack"
+        yield (f"  Player timeline ({len(recorded)}/{len(group)} series) | counter starts {starts}, "
+               f"hits {hits}, without attack label {rate(hidden, starts)}")
 
 
 def round_results(series):

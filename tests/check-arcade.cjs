@@ -11,8 +11,8 @@ const sides = ["player", "rival"];
 const counters = { player: 0, rival: 0 }, heals = { player: 0, rival: 0 };
 let ticks = 0, rounds = 0, interrupts = 0, breaks = 0;
 
-for (const { seed, adaptive, frames } of matches) {
-  const fight = new globalThis.ArcadeFight(seed, adaptive);
+for (const { seed, adaptive, frames, timeline } of matches) {
+  const fight = new globalThis.ArcadeFight(seed, adaptive, true);
   const blockedAt = new Map();
   for (const { input, rivalInput, ...expected } of frames) {
     const label = `seed ${seed}, adaptive=${adaptive}, round ${expected.round}, tick ${expected.tick}`;
@@ -44,6 +44,7 @@ for (const { seed, adaptive, frames } of matches) {
     }
   }
   assert.ok(fight.finished, "Incomplete match for seed " + seed);
+  assert.deepEqual(fight.timeline, timeline, "Action timeline differs for seed " + seed);
 }
 
 for (const side of sides) {

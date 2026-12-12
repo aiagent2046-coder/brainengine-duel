@@ -252,7 +252,7 @@
     text($("round"),training?"Урок":"Раунд "+match.round);
     text($("healText"),p.heals?"+24 HP · "+p.heals+(p.heals===2?" заряда":" заряд"):"Нет зарядов");
     $("heal").classList.toggle("empty",!p.heals);
-    $("analysis").disabled=!match.history.length || !!training;
+    $("analysis").disabled=!match.tick || !!training;
     if(state==="live")guide();
   }
 
@@ -389,7 +389,7 @@
     training=lesson?1:0;
     participant=options;
     stats={player:blank(),rival:blank()};
-    match=new ArcadeFight(options?.seed??41,options?.adaptive??adaptive);
+    match=new ArcadeFight(options?.seed??41,options?.adaptive??adaptive,!lesson);
     // Practice begins injured so the player can learn recovery without taking a scripted hit.
     if(lesson)match.player.hp=64;
     begin();
@@ -418,7 +418,7 @@
     if(state==="paused")return pause();
     if(state!=="over")return;
     if(!training && match.nextRound())return begin();
-    if(pilot)return survey.rate(match.history,stats);
+    if(pilot)return survey.rate(match.history,stats,match.timeline);
     start();
   };
   $("reset").onclick=()=>{
@@ -445,6 +445,36 @@
     <p>Можно использовать кнопки на экране. Пауза — P или Esc.</p>`,
     "Понятно",()=>{},null);
 
+  function showActions(turn) {
+    const moves={stand:"Пауза",guard:"Блок",punch:"Удар рукой",kick:"Удар ногой",
+      counter:"Контратака",heal:"Лечение"};
+    const outcomes={pending:"в процессе",released:"завершено",hit:"попадание",blocked:"удар отражён",
+      break:"блок пробит",interrupt:"лечение соперника сорвано",miss:"промах",healed:"здоровье восстановлено",
+      interrupted:"прервано",roundEnd:"конец раунда"};
+    const start=turn.tick-(turn.tick-1)%45;
+    const items=match.timeline.filter(e=>e.round===turn.round && e.tick<=turn.tick && (!e.endTick || e.endTick>=start));
+    if(!items.length) {
+      const note=document.createElement("li");
+      note.textContent="Новых действий пока нет. Бойцы завершают предыдущие движения.";
+      note.className="empty";
+      $("timeline").replaceChildren(note);
+      return;
+    }
+    $("timeline").replaceChildren(...items.map(e=>{
+      const li=document.createElement("li");
+      const name=e.side==="player"?"Вега":"Оникс";
+      const action=moves[e.action] || (e.direction===-1?"Шаг влево":"Шаг вправо");
+      const stamp=t=>(t/60).toFixed(2).replace(".",",");
+      const hp=e.amount?" · "+(e.outcome==="healed"?"+":"−")+e.amount+" HP":"";
+      const begin=document.createElement("time"), actor=document.createElement("b"), result=document.createElement("span");
+      begin.textContent=stamp(e.tick)+(e.endTick?"–"+stamp(e.endTick):"…")+" с";
+      actor.textContent=name;actor.className=e.side;
+      result.textContent=action+" · "+outcomes[e.outcome]+hp;
+      li.append(begin,actor,result);
+      return li;
+    }));
+  }
+
   $("analysis").onclick=()=>{
     const panel=$("inspector");
     if(!panel.hidden) {
@@ -453,20 +483,28 @@
     if(state==="live")pause();
     panel.hidden=false;$("analysis").setAttribute("aria-expanded","true");
     const names={attack:"Удар",block:"Блок",dodge:"Отход",heal:"Лечение",idle:"Без действия"};
-    const history=match.history;
+    const history=match.history.slice();
     const hits=history.filter(f=>f.top_action===f.action).length;
+    const closed=history.length;
+    if(!match.roundOver && match.tick%45)history.push({...match.forecast,round:match.round,tick:match.tick,
+      player_hp:match.player.hp,rival_hp:match.rival.hp});
     const totals=s=>`блоков — ${s.blocks}, попаданий в ответ — ${s.counters}, восстановлений — ${s.heals}, прерванных лечений соперника — ${s.interrupts}`;
     panel.innerHTML=`<h2>Разбор боя</h2><p><b>Вега</b> · ${totals(stats.player)}.</p>
       <p><b>Оникс</b> · ${totals(stats.rival)}.</p>
-      <p>Каждые 0,75 с бот сверяет прогноз с вашим действием. Угадано ${hits} из ${history.length}.
+      <p>За каждые 0,75 с бот запоминает одну метку. Верных прогнозов за завершённые интервалы — ${hits} из ${closed}.
       ${adaptive?"Прогноз влияет на выбор тактики.":"В этом режиме прогноз служит только для сравнения."}</p>
       <select aria-label="Интервал боя" id="moment">${history.map((r,i)=>
         `<option value="${i}">Раунд ${r.round} · ${(r.tick/60).toFixed(2)} с</option>`).reverse().join("")}</select>
-      <p id="detail"></p>`;
+      <p id="detail"></p><h3>Действия в этом интервале</h3>
+      <ol id="timeline" aria-label="Действия бойцов"></ol>`;
     $("moment").onchange=()=>{
       const r=history[Number($("moment").value)];
-      text($("detail"),`Прогноз — «${names[r.top_action]}» (${Math.round(r.top_probability*100)}%). Ваш ход — «${names[r.action]}». Здоровье — ${r.player_hp} и ${r.rival_hp} HP.`);
+      const label=r.action?`Метка игрока — «${names[r.action]}».`:"Интервал ещё не завершён.";
+      text($("detail"),`Прогноз — «${names[r.top_action]}» (${Math.round(r.top_probability*100)}%). ${label} Здоровье — ${r.player_hp} и ${r.rival_hp} HP.`);
+      showActions(r);
     };
+    if(closed && history.length>closed && history[closed-1].round===match.round)
+      $("moment").value=String(closed-1);
     $("moment").onchange();
     panel.scrollIntoView({block:"nearest"});
   };

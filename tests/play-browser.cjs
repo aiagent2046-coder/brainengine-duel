@@ -89,6 +89,17 @@ async function inspectGame(context) {
   const frozen = await page.locator('#timer').textContent();
   await page.evaluate(() => window.runFrames(20));
   assert.equal(await page.locator('#timer').textContent(), frozen, 'The clock ran during pause.');
+  await click(page, '#analysis');
+  // The second interval contains a held guard and the entire counter.
+  assert.equal(await page.locator('#moment').inputValue(), '1');
+  const actions = await page.locator('#timeline').innerText();
+  assert.match(actions, /Контратака.*24 HP/, 'Missing the actual counter in fight review');
+  await page.evaluate(() => {
+    const select = document.querySelector('#moment');
+    select.value = '0';
+    select.dispatchEvent(new Event('change'));
+  });
+  assert.match(await page.locator('#timeline').innerText(), /Блок/, 'Missing the initial guard');
   await page.close();
 }
 
@@ -150,6 +161,8 @@ async function inspectPilot(context, temporaryDirectory) {
     assert.equal(series.enjoyment, 4);
     assert.equal(series.fairness, 4);
     assert.deepEqual([...new Set(series.turns.map(row => row.round))], [1, 2]);
+    assert.ok(series.timeline.some(row => row.side === 'rival' && row.outcome === 'hit'));
+    assert.ok(series.timeline.every(row => row.outcome !== 'pending' && row.endTick >= row.tick));
     assert.equal(series.turns.at(-1).player_hp, 0, 'The final knockout must appear in the export.');
     assert.equal(new Set(series.turns.map(row => row.round + ':' + row.tick)).size,
       series.turns.length, 'An exported decision must appear exactly once.');
@@ -160,6 +173,7 @@ async function inspectPilot(context, temporaryDirectory) {
   if (report.error) throw report.error;
   assert.equal(report.status, 0, 'pilot_report.py rejected the UI export:\n' + report.stderr);
   assert.match(report.stdout, /Paired playtests: 1\/12/);
+  assert.match(report.stdout, /Player timeline \(1\/1 series\)/);
   await assertBlinded(page);
   await page.close();
 }

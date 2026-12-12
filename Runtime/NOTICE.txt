@@ -1,0 +1,10 @@
+BrainEngine Duel contains adaptations of PlayerForecaster and CounterPolicy
+from kristina-brain-core, Copyright 2026 donjonson-hash.
+https://github.com/donjonson-hash/kristina-brain-core/blob/a96cb11ab09f22425df01c9e3c62f46bae94e605/src/kristina_brain/forecast.py
+
+The local C# and JavaScript versions specialize the Python model for a
+single duel series, five actions and two visible features. They include
+a seeded response strategy and a separate limit on executed counters.
+
+The adapted components are distributed under the Apache License, Version 2.0.
+See Apache-2.0.txt for the full text.

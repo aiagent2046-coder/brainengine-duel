@@ -182,10 +182,13 @@
         return this.tick >= this.counterAt ? Punch : Guard;
       }
       this.counterAt = 0;
-      // A visible wind-up must already have lasted ten frames before a reactive block.
-      if (p.hitFrame > 10 && p.elapsed === 10 && gap < 385 && bot.guard >= 30) {
-        if (this.random(100) < (read === "attack" ? 86 : 30))
-          this.guardUntil = this.tick + p.hitFrame - p.elapsed + 3;
+      // After ten visible frames, commit an existing guard through contact without
+      // rolling a second reaction. A weak guard would still take the full hit.
+      if (p.hitFrame && p.elapsed >= 10 && p.elapsed <= p.hitFrame) {
+        if (bot.guard < moves[p.action].cost) this.guardUntil = 0;
+        else if (bot.action === "guard" || (p.elapsed === 10 && p.hitFrame > 10 && gap < 385 &&
+            this.random(100) < (read === "attack" ? 86 : 30)))
+          this.guardUntil = Math.max(this.guardUntil, this.tick + p.hitFrame - p.elapsed + 1);
       }
       if (this.tick < this.guardUntil) return Guard;
       if (bot.hp <= 69 && bot.heals && this.tick >= this.healAt &&

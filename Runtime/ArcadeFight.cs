@@ -180,10 +180,16 @@ namespace BrainEngine.Duel
             _counterAt = 0;
             int gap = Rival.X - Player.X;
             DuelAction? prediction = _forecast.IsCounter ? _forecast.Forecast.TopAction : null;
-            // Only react to the wind-up after ten visible frames.
-            if (Player.HitFrame > 10 && Player.Elapsed == 10 && gap < 385 && Rival.Guard >= 30 &&
-                Draw(100) < (prediction == DuelAction.Attack ? 86 : 30))
-                _guardUntil = Tick + Player.HitFrame - Player.Elapsed + 3;
+            // After ten visible frames, commit an existing guard through contact without
+            // rolling a second reaction. A weak guard would still take the full hit.
+            if (Player.HitFrame > 0 && Player.Elapsed >= 10 && Player.Elapsed <= Player.HitFrame)
+            {
+                if (Rival.Guard < Spec(Player.Action).Cost) _guardUntil = 0;
+                else if (Rival.Action == ArcadeAction.Guard ||
+                    (Player.Elapsed == 10 && Player.HitFrame > 10 && gap < 385 &&
+                     Draw(100) < (prediction == DuelAction.Attack ? 86 : 30)))
+                    _guardUntil = Math.Max(_guardUntil, Tick + Player.HitFrame - Player.Elapsed + 1);
+            }
             if (Tick < _guardUntil) return FightInput.Guard;
             if (Rival.Hp <= 69 && Rival.Heals > 0 && Tick >= _healAt &&
                 (gap >= 255 || Player.Action == ArcadeAction.Recoil || (Rival.Hp <= 45 && Player.HitFrame == 0)))

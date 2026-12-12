@@ -3,6 +3,7 @@
 (() => {
   "use strict";
   const Left = 1, Right = 2, Punch = 4, Kick = 8, Guard = 16, Heal = 32;
+  const RoundTicks = 3600, HealTicks = 72, WalkSpeed = 5;
   const moves = {
     // contact frame, total frames, reach, advance per tick, HP damage, guard damage
     punch:   { hit: 18, duration: 37, reach: 189, speed: 10, damage: 10, cost: 30 },
@@ -38,11 +39,11 @@
         change(f, action, moves[action].duration);
       } else if (input & Heal && f.hp < 100 && f.heals > 0) {
         f.heals--;
-        change(f, "heal", 72);
+        change(f, "heal", HealTicks);
       } else if (input & Guard && f.guard > 0) {
         change(f, "guard");
       } else {
-        const dx = ((input & Right) ? 5 : 0) - ((input & Left) ? 5 : 0);
+        const dx = ((input & Right) ? WalkSpeed : 0) - ((input & Left) ? WalkSpeed : 0);
         change(f, dx ? "walk" : "stand");
         f.x = clamp(f.x + dx);
       }
@@ -56,6 +57,26 @@
     }
     if (f.action !== "guard" && f.action !== "stun" && tick % 3 === 0)
       f.guard = Math.min(100, f.guard + 1);
+  }
+
+  // Include both walking and the forward steps during a strike. A hit on the
+  // last tick still interrupts recovery because contacts resolve first.
+  function canReach(move, gap, ticks) {
+    return ticks >= move.hit &&
+      gap <= (ticks - move.hit) * WalkSpeed + move.hit * move.speed + move.reach;
+  }
+
+  function safeToHeal(p, gap) {
+    if (p.hitFrame && p.elapsed <= p.hitFrame) {
+      const move = moves[p.action];
+      gap -= (p.hitFrame - p.elapsed) * move.speed;
+      if (gap <= move.reach) return false;
+    }
+    // Healing releases its fighter one tick after the final contact check.
+    const busy = p.duration ? p.duration - p.elapsed + (p.action === "heal" ? 1 : 0) : 0;
+    const ticks = HealTicks - busy;
+    return !canReach(moves.punch, gap, ticks) && !canReach(moves.kick, gap, ticks) &&
+      (!p.counterTicks || !canReach(moves.counter, gap, ticks));
   }
 
   // Snapshot the attacking move before either hit can cancel an animation.
@@ -128,7 +149,7 @@
     startRound() {
       this.round++;
       this.tick = 0;
-      this.ticksLeft = 3600;
+      this.ticksLeft = RoundTicks;
       this.roundOver = this.finished = false;
       this.player = fighter(428);
       this.rival = fighter(772);
@@ -177,6 +198,17 @@
       const p = this.player, bot = this.rival, gap = bot.x - p.x;
       const read = this.forecast.counter ? this.forecast.top_action : "";
       if (!free(bot)) return 0;
+      // A fresh block can buy time to heal. Keep a finishing counter instead.
+      if (bot.hp <= 69 && bot.heals && this.tick >= this.healAt &&
+          RoundTicks - this.tick >= HealTicks && (!bot.counterTicks || p.hp > moves.counter.damage)) {
+        // A sustained defensive pause is tempting but the player can punish this read.
+        const takeRisk = !p.counterTicks && read !== "attack" && p.elapsed >= 15 &&
+          (p.action === "guard" || (bot.hp <= 45 && p.action === "stand"));
+        if (safeToHeal(p, gap) || takeRisk) {
+          this.healAt = this.tick + 300;
+          return Heal;
+        }
+      }
       if (bot.counterTicks) {
         if (!this.counterAt) this.counterAt = this.tick + 14 + this.random(13);
         return this.tick >= this.counterAt ? Punch : Guard;
@@ -191,11 +223,6 @@
           this.guardUntil = Math.max(this.guardUntil, this.tick + p.hitFrame - p.elapsed + 1);
       }
       if (this.tick < this.guardUntil) return Guard;
-      if (bot.hp <= 69 && bot.heals && this.tick >= this.healAt &&
-          (gap >= 255 || p.action === "recoil" || (bot.hp <= 45 && !p.hitFrame))) {
-        this.healAt = this.tick + 300;
-        return Heal;
-      }
       if (gap > 292) return Left;
       if (this.tick < this.nextAttack) return gap > 242 ? Left : 0;
       if (read === "attack" && bot.guard >= 45 && this.random(100) < 65) {

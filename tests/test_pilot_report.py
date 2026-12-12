@@ -126,6 +126,43 @@ def arcade_playtest(number, rounds):
 class ArcadeReportTests(unittest.TestCase):
     sweep = [(1599, 24, 0), (718, 45, 0)]
 
+    def with_timeline(self):
+        game = arcade_playtest(1, self.sweep)
+        series = game["series"][0]
+        series["stats"] = {side: dict(blocks=0, counters=0, heals=0, interrupts=0)
+                           for side in ("player", "rival")}
+        series["stats"]["player"].update(blocks=2, counters=1)
+        series["turns"][0]["action"] = "block"
+        # The first counter begins in the guard sample and lands in the next sample.
+        series["timeline"] = [
+            dict(id=1, round=1, turn=1, tick=1, endTick=37, side="rival",
+                 action="kick", outcome="blocked", amount=0, replyTo=0),
+            dict(id=2, round=1, turn=1, tick=44, endTick=54, side="player",
+                 action="counter", outcome="hit", amount=24, replyTo=1),
+            dict(id=3, round=1, turn=3, tick=101, endTick=119, side="rival",
+                 action="punch", outcome="blocked", amount=0, replyTo=0),
+            dict(id=4, round=1, turn=4, tick=140, endTick=150, side="player",
+                 action="counter", outcome="miss", amount=0, replyTo=3),
+        ]
+        return game
+
+    def test_counter_coverage_uses_start_turn_and_only_logged_series(self):
+        legacy = arcade_playtest(2, self.sweep)
+        self.assertNotIn("Player timeline", report([legacy]))
+        summary = report([self.with_timeline(), legacy])
+        self.assertEqual(summary.count("Player timeline"), 1)
+        self.assertIn("Player timeline (1/2 series) | counter starts 2, hits 1, "
+                      "without attack label 1/2 (50.0%)", summary)
+
+    def test_timeline_rejects_wrong_turn_duplicate_block_and_inconsistent_counts(self):
+        for index, changes, error in ((1, {"turn": 2}, "timeline interval"),
+                                      (3, {"replyTo": 1}, "counter link"),
+                                      (1, {"outcome": "miss"}, "combat stats")):
+            game = self.with_timeline()
+            game["series"][0]["timeline"][index].update(changes)
+            with self.assertRaisesRegex(ValueError, error):
+                report([game])
+
     def test_two_rounds_and_three_rounds_have_separate_windows_and_hit_counts(self):
         sweep = arcade_playtest(1, self.sweep)
         split = arcade_playtest(2, [(3600, 40, 40), (735, 30, 0), (675, 0, 50)])

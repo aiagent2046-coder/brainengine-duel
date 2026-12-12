@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using BrainEngine.Duel;
 using static BrainEngine.Duel.FightInput;
 
@@ -140,10 +141,10 @@ internal static class ArcadeChecks
     private static void WriteTraces(string path)
     {
         var matches = new List<object>();
-        var scenarios = new[] { (41u, false, false), (41u, true, false), (uint.MaxValue, true, true) };
+        var scenarios = new[] { (41u, false, false), (41u, true, false), (uint.MaxValue, true, true), (42u, true, true) };
         foreach (var (seed, adaptive, defensive) in scenarios)
         {
-            var fight = new ArcadeFight(seed, adaptive);
+            var fight = new ArcadeFight(seed, adaptive, recordTimeline: true);
             var frames = new List<object>();
             while (!fight.Finished)
             {
@@ -157,9 +158,11 @@ internal static class ArcadeChecks
                     fight.Tick, fight.Round, fight.PlayerWins, fight.RivalWins, fight.RoundOver, fight.Finished
                 });
             }
-            matches.Add(new { seed, adaptive, frames });
+            matches.Add(new { seed, adaptive, frames, fight.Timeline });
         }
         using var stream = File.Create(path);
-        JsonSerializer.Serialize(stream, matches, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+        options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+        JsonSerializer.Serialize(stream, matches, options);
     }
 }

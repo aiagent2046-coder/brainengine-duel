@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System;
+using System.Collections.Generic;
 
 namespace BrainEngine.Duel
 {
@@ -99,9 +100,16 @@ namespace BrainEngine.Duel
         private uint _random;
         private int _nextAttack, _guardUntil, _counterAt, _healAt;
         private bool _opener;
+        private readonly ArcadeTimeline _timeline;
 
-        public ArcadeFight(uint seed = 41, bool adaptive = true)
+        /// <summary>Accepted commands by start tick, or null when recording is disabled.</summary>
+        public IReadOnlyList<ArcadeCommand> Timeline => _timeline?.Rows;
+
+        public ArcadeFight(uint seed = 41, bool adaptive = true) : this(seed, adaptive, false) { }
+
+        public ArcadeFight(uint seed, bool adaptive, bool recordTimeline)
         {
+            if (recordTimeline) _timeline = new ArcadeTimeline();
             _random = seed;
             _brain = new DuelSession(seed, adaptive: adaptive);
             StartRound();
@@ -243,9 +251,15 @@ namespace BrainEngine.Duel
         private static Move Strike(FighterState f) =>
             f.HitFrame > 0 && f.Elapsed == f.HitFrame ? Spec(f.Action) : null;
 
-        private static void Contact(Move move, FighterState attacker, FighterState victim, int gap)
+        private void Contact(Move move, FighterState attacker, FighterState victim, int gap, int side)
         {
-            if (move == null || gap > move.Reach) return;
+            if (move == null) return;
+            if (gap > move.Reach)
+            {
+                _timeline?.Finish(side, Tick, ArcadeOutcome.Miss);
+                return;
+            }
+            ArcadeAction before = victim.Action;
             if (victim.Action == ArcadeAction.Guard)
             {
                 if (victim.Guard >= move.Cost)
@@ -253,19 +267,25 @@ namespace BrainEngine.Duel
                     victim.Guard -= move.Cost;
                     victim.CounterTicks = 48;
                     attacker.Start(ArcadeAction.Recoil, 60);
+                    _timeline?.Finish(side, Tick, ArcadeOutcome.Blocked);
                     return;
                 }
                 victim.Guard = 0;
             }
-            victim.Hp = Math.Max(0, victim.Hp - move.Damage);
+            int damage = Math.Min(victim.Hp, move.Damage);
+            victim.Hp -= damage;
             victim.Start(victim.Hp > 0 ? ArcadeAction.Stun : ArcadeAction.Knockout, move == Punch ? 17 : 27);
+            _timeline?.Finish(side, Tick, before == ArcadeAction.Guard ? ArcadeOutcome.Break :
+                before == ArcadeAction.Heal ? ArcadeOutcome.Interrupt : ArcadeOutcome.Hit, damage);
         }
 
-        private static void FinishHeal(FighterState f)
+        private void FinishHeal(FighterState f, int side)
         {
             if (f.Action != ArcadeAction.Heal || f.Elapsed < f.Duration) return;
-            f.Hp = Math.Min(100, f.Hp + 24);
+            int amount = Math.Min(100 - f.Hp, 24);
+            f.Hp += amount;
             f.Start(ArcadeAction.Stand);
+            _timeline?.Finish(side, Tick, ArcadeOutcome.Healed, amount);
         }
 
         /// <summary>Hold movement and guard. Pass attacks and heal only on the press tick.</summary>
@@ -285,6 +305,8 @@ namespace BrainEngine.Duel
             int gap = Rival.X - Player.X;
             Apply(Player, input, 1, gap);
             Apply(Rival, reply, -1, gap);
+            _timeline?.Begin(0, Player, input, Round, Tick, _forecast.Number);
+            _timeline?.Begin(1, Rival, reply, Round, Tick, _forecast.Number);
             // A counter is still available on its last displayed tick.
             if (Player.CounterTicks > 0) Player.CounterTicks--;
             if (Rival.CounterTicks > 0) Rival.CounterTicks--;
@@ -297,10 +319,10 @@ namespace BrainEngine.Duel
             // Snapshot both contacts before hit stun can cancel either strike.
             Move first = Strike(Player), second = Strike(Rival);
             gap = Rival.X - Player.X;
-            Contact(first, Player, Rival, gap);
-            Contact(second, Rival, Player, gap);
-            FinishHeal(Player);
-            FinishHeal(Rival);
+            Contact(first, Player, Rival, gap, 0);
+            Contact(second, Rival, Player, gap, 1);
+            FinishHeal(Player, 0);
+            FinishHeal(Rival, 1);
 
             if (TicksLeft == 0 || Player.Hp == 0 || Rival.Hp == 0)
             {
@@ -308,6 +330,8 @@ namespace BrainEngine.Duel
                 if (Player.Hp > Rival.Hp) PlayerWins++;
                 if (Player.Hp < Rival.Hp) RivalWins++;
             }
+            _timeline?.Resolve(0, Player, Tick, RoundOver);
+            _timeline?.Resolve(1, Rival, Tick, RoundOver);
             Observe(input);
         }
     }

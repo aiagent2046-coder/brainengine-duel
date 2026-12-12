@@ -63,13 +63,65 @@
     return f.hitFrame && f.elapsed === f.hitFrame ? f.action : null;
   }
 
+  // Action lifetimes are independent of the 45-tick forecast windows.
+  // Log accepted moves before contact, including those cancelled on the same tick.
+  class ActionLog {
+    rows = [];
+    open = { player:null, rival:null };
+    blocked = { player:0, rival:0 };
+
+    begin(game, side, input) {
+      const f = game[side];
+      if (f.duration && (f.elapsed || (!f.hitFrame && f.action !== "heal"))) return;
+      const direction = f.action === "walk" ? (input & Left ? -1 : 1) : 0;
+      const active = this.open[side];
+      if (active && active.action === f.action && active.direction === direction) return;
+      this.finish(side, game.tick, "released");
+      const row = { id:this.rows.length + 1, round:game.round, tick:game.tick,
+        turn:game.forecast.number, side, action:f.action, direction,
+        replyTo:f.action === "counter" ? this.blocked[side] : 0,
+        endTick:0, outcome:"pending", amount:0 };
+      this.rows.push(row);
+      this.open[side] = row;
+    }
+
+    finish(side, tick, outcome, amount = 0) {
+      const row = this.open[side];
+      if (!row) return;
+      row.endTick = tick;
+      row.outcome = outcome;
+      row.amount = amount;
+      this.open[side] = null;
+    }
+
+    resolve(game) {
+      for (const {actor, type, amount} of game.events) {
+        const side = actor === game.player ? "player" : "rival";
+        if (type === "block") {
+          const other = side === "player" ? "rival" : "player";
+          this.blocked[side] = this.open[other].id;
+          this.finish(other, game.tick, "blocked");
+        } else this.finish(side, game.tick, type === "heal" ? "healed" : type, amount);
+      }
+      // Resolve both contacts before cancelling a wind-up on a simultaneous hit.
+      for (const side of ["player", "rival"]) {
+        const f = game[side];
+        if (f.action === "stun" || f.action === "knockout")
+          this.finish(side, game.tick, "interrupted");
+        if (game.roundOver) this.finish(side, game.tick, "roundEnd");
+      }
+    }
+  }
+
   globalThis.ArcadeFight = class ArcadeFight {
-    constructor(seed = 41, adaptive = true) {
+    constructor(seed = 41, adaptive = true, recordTimeline = false) {
       this.seed = seed >>> 0;
       this.adaptive = adaptive;
       this.engine = new DuelEngine(seed, adaptive);
       this.playerWins = this.rivalWins = this.round = 0;
       this.history = [];
+      this.log = recordTimeline ? new ActionLog() : null;
+      this.timeline = this.log?.rows ?? null;
       this.startRound();
     }
 
@@ -198,6 +250,8 @@
       const gap = b.x - p.x;
       move(p, input, 1, gap, this.tick);
       move(b, ai, -1, gap, this.tick);
+      this.log?.begin(this, "player", input);
+      this.log?.begin(this, "rival", ai);
       // Let the defender use the last frame of the window before ticking it down.
       if (p.counterTicks) p.counterTicks--;
       if (b.counterTicks) b.counterTicks--;
@@ -216,6 +270,7 @@
         this.roundOver = true;
         this.finished = this.playerWins === 2 || this.rivalWins === 2 || this.round === 3;
       }
+      this.log?.resolve(this);
       this.observe(input);
     }
   };

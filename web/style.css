@@ -90,6 +90,13 @@ footer button:hover:enabled,#analysis[aria-expanded=true]{color:white}
 #mode{color:var(--teal)}#reset{margin-left:auto}
 dialog,#inspector{color:#f4f7ff;background:#111a2e;border:1px solid #40506a;padding:clamp(17px,2.3vw,26px);border-radius:14px}
 #inspector{margin-top:8px}
+#inspector h3{font-size:16px;margin:18px 0 6px}
+#timeline{padding:0;margin:0;list-style:none;font-size:14px}
+#timeline li{display:grid;grid-template-columns:13ch 7ch 1fr;gap:8px;padding:9px 0;border-top:1px solid #30415c;align-items:baseline}
+#timeline time{font-variant-numeric:tabular-nums;color:#b3c1d8;font-size:13px}
+#timeline .player{color:#67ede6}
+#timeline .rival{color:#ffae93}
+@media(max-width:540px){#timeline li{grid-template-columns:1fr auto;gap:4px}#timeline span{grid-column:1/-1}}
 dialog{width:min(510px,95vw);max-height:91dvh}
 dialog::backdrop{background:#050914cc;backdrop-filter:blur(4px)}
 dialog h2,#inspector h2{font-size:24px;line-height:1.15;margin:6px 0 12px}

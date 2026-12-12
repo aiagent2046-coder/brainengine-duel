@@ -34,11 +34,11 @@ globalThis.createSurvey = function createSurvey({dialog, start, leave}) {
     ).join("")}</fieldset>`;
   }
 
-  function rate(history, stats) {
+  function rate(history, stats, timeline) {
     if (record.rematch) return complete(true);
     const index = record.series.length;
     // Snapshot both data sets before the next match resets the live counters.
-    const match = structuredClone({ mode:order[index], turns:history, stats });
+    const match = structuredClone({ mode:order[index], turns:history, stats, timeline });
     const scale = {1:1, 2:2, 3:3, 4:4, 5:5};
     dialog(`Соперник ${index + 1} из 2`, `
       <p>1 — совсем нет, 5 — да, полностью.</p>

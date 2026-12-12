@@ -12,13 +12,14 @@ internal static class Program
     private static void Main(string[] args)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-        if (args.Length < 1 || args.Length > 3)
-            throw new ArgumentException("Expected recording.json [extended.json [matches-output.json]].");
+        if (args.Length < 1 || args.Length > 4)
+            throw new ArgumentException("Expected recording.json [extended.json [matches-output.json [arcade-output.json]]].");
         Verify(args[0], extended: false);
         if (args.Length >= 2) Verify(args[1], extended: true);
         SessionChecks.Run();
         ArenaChecks.Run();
-        if (args.Length == 3) MatchTrace.Write(args[2]);
+        if (args.Length >= 3) MatchTrace.Write(args[2]);
+        ArcadeChecks.Run(args.Length == 4 ? args[3] : null);
     }
 
     private static void Check(bool ok, string message)

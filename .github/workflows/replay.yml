@@ -35,12 +35,13 @@ jobs:
       - name: Compare C# with Python and record paired series
         run: |
           python tests/generate_cases.py > "$RUNNER_TEMP/extended.json"
-          dotnet run -c Release --project tests -- reference/duel-v1.json "$RUNNER_TEMP/extended.json" "$RUNNER_TEMP/matches.json"
+          dotnet run -c Release --project tests -- reference/duel-v1.json "$RUNNER_TEMP/extended.json" "$RUNNER_TEMP/matches.json" "$RUNNER_TEMP/arcade.json"
           dotnet build -c Release benchmark
       - name: Compare the browser opponent with Python and C#
         run: |
           node tests/check-web.cjs reference/duel-v1.json "$RUNNER_TEMP/extended.json"
           node tests/check-arena.cjs "$RUNNER_TEMP/matches.json"
+          node tests/check-arcade.cjs "$RUNNER_TEMP/arcade.json"
       - name: Test the pilot report and package the games
         run: |
           python -m unittest discover -s tests -p 'test_*.py'

@@ -99,3 +99,67 @@ class PilotReportTests(unittest.TestCase):
                 if series["mode"] == "B":
                     series["fairness"] = 3
         self.assertIn("repeat the pilot", report(games, positive))
+
+
+def arcade_playtest(number, rounds):
+    """Each round has (end tick, player HP, rival HP). Only its final sample can be off-grid."""
+    game = playtest(number)
+    game["format"] = "brainengine-duel/arcade-1"
+    for series in game["series"]:
+        sample = series["turns"][0]
+        rows = []
+        for r, (end, hp, rival_hp) in enumerate(rounds, 1):
+            for tick in [*range(45, end, 45), end]:
+                rows.append(dict(sample, round=r, tick=tick, number=len(rows) + 1,
+                                 action="block" if r == 2 else "attack",
+                                 counter=series["mode"] == "B" and tick == 90,
+                                 player_hp=hp if tick == end else 100,
+                                 rival_hp=rival_hp if tick == end else 100))
+        series["turns"] = rows
+        series["stats"] = {
+            "player": dict(blocks=3, counters=2, heals=1, interrupts=1),
+            "rival": dict(blocks=1, counters=1, heals=1, interrupts=0),
+        }
+    return game
+
+
+class ArcadeReportTests(unittest.TestCase):
+    sweep = [(1599, 24, 0), (718, 45, 0)]
+
+    def test_two_rounds_and_three_rounds_have_separate_windows_and_hit_counts(self):
+        sweep = arcade_playtest(1, self.sweep)
+        split = arcade_playtest(2, [(3600, 40, 40), (735, 30, 0), (675, 0, 50)])
+        summary = report([sweep, split])
+        self.assertIn("BrainEngine | First 30 samples: accuracy 60/60", summary)
+        # Round two covers 16 samples for #1 and 17 for #2. Only #2 has a third round.
+        self.assertIn("BrainEngine | From round 2 (max 20): accuracy 3/36", summary)
+        self.assertIn("Player | blocks 6, counter hits 4, heals 2, heals interrupted on opponent 2", summary)
+        self.assertIn("Rival | blocks 2, counter hits 2, heals 2, heals interrupted on opponent 0", summary)
+        self.assertIn("Forecast errors / strategy selections: 2/5", summary)
+        self.assertIn("Forecast errors / strategy selections: 0/0 (n/a)", summary)
+        self.assertNotIn("executed counters", summary)
+        self.assertIn("#01 | A 2/0/0 | B 2/0/0", summary)
+        self.assertIn("#02 | B 1/1/1 | A 1/1/1", summary)
+
+    def test_reject_unfinished_or_extra_round_wrong_cadence_and_mixed_formats(self):
+        with self.assertRaisesRegex(ValueError, "incomplete series"):
+            report([arcade_playtest(1, [self.sweep[0], (675, 0, 50)])])
+        with self.assertRaisesRegex(ValueError, "round sequence"):
+            report([arcade_playtest(1, [*self.sweep, (675, 0, 50)])])
+        game = arcade_playtest(1, self.sweep)
+        with self.assertRaisesRegex(ValueError, "cannot mix"):
+            report([playtest(2), game])
+        game["series"][0]["turns"][3]["tick"] -= 1
+        with self.assertRaisesRegex(ValueError, "tick"):
+            report([game])
+
+    def test_reject_impossible_counters_and_spent_heals(self):
+        game = arcade_playtest(1, self.sweep)
+        stats = game["series"][0]["stats"]
+        stats["player"]["blocks"] = 1
+        with self.assertRaisesRegex(ValueError, "without a block"):
+            report([game])
+        stats["player"]["blocks"] = 2
+        stats["rival"]["heals"] = 4
+        with self.assertRaisesRegex(ValueError, "healing attempts"):
+            report([game])

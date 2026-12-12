@@ -1,16 +1,29 @@
 # BrainEngine Duel
 
-Can a player teach a rival a habit, then beat it by breaking the pattern?
-
-Play three rounds against an offline opponent. It locks a move before seeing yours and can learn from earlier turns in the same series. No account, API key, server or LLM is involved.
+Fight a computer opponent in a real-time, single-player arena. Both fighters can close the distance, block, counter and interrupt a heal. The opponent can learn your habits across rounds. The game runs offline without a server, account, API key or LLM.
 
 ## Play
 
-Download the `brainengine-duel` artifact from a [successful build](https://github.com/aiagent2046-coder/brainengine-duel/actions/workflows/replay.yml) and extract it. Open **BrainEngine-Duel.html** in a modern browser. Alternatively, open [web/index.html](web/index.html) from a local checkout with its scripts and stylesheet alongside it.
+Download and extract the `brainengine-duel` artifact from a [successful build](https://github.com/aiagent2046-coder/brainengine-duel/actions/workflows/replay.yml). Open **BrainEngine-Duel.html** in a modern browser. From a local checkout, you can also open [web/index.html](web/index.html) with the other web files alongside it.
 
-The interface is in Russian. Click a move or press **1** Attack, **2** Block, **3** Dodge, **4** Heal or **5** Focus. Repeat **1 → 1 → 3** several times, then try **2 → 2 → 1**. Open **Разбор ходов** to see the prediction and reason behind any completed response. Switch **Адаптация** off to play the fixed strategy from a fresh start.
+The controls are labelled in Russian. Choose **Обучение** for a guided practice that waits for you to block, counter, interrupt a rival's heal and restore your own health. Choose **Начать бой** to start a match.
 
-Each round lasts up to 12 turns. More HP wins the round, with no point on a tie. Take more rounds to win the series. [Rules and turn order](docs/turns.md) cover recovery, distance and the counter limit.
+**Try your first counter.** Hold **Space** as Onyx approaches. Wait for the strike to hit your guard. Then tap **J** or **K** within **0.8 seconds**. You can keep holding Space. A successful block protects your HP and spends guard. The follow-up deals 24 damage if it connects.
+
+| Input | Action |
+| --- | --- |
+| A / D or ← / → | Hold to move back or forward. |
+| J or 1 | Punch for 10 damage. |
+| K or 2 | Kick for 17 damage. A kick reaches farther and takes longer to land. |
+| Space or 3 | Hold to block. Release to let guard recover. A hit breaks a weak guard. |
+| L or 4 | Spend one of two charges per round to recover up to 24 HP over 1.2 seconds. A hit interrupts the heal and the charge stays spent. |
+| P or Esc | Pause or resume. |
+
+You can also use the on-screen controls. Tap once per strike or heal. Hold a direction or block. If the rival starts healing, move in and land a hit before the heal finishes.
+
+A knockout ends the round. At 60 seconds, higher HP wins. A draw awards no point. A match ends at two wins or after round three. The [combat rules](docs/turns.md) explain timing and how the bot learns.
+
+Use **Разбор боя** to review the fight. Switch **Адаптация** off to compare the same rules without forecast-based adjustments. Choose **Сначала** to restart with a fresh memory.
 
 ## Build the offline packages
 
@@ -22,12 +35,12 @@ python3 tools/build.py
 
 | Output in `dist/` | Purpose |
 | --- | --- |
-| `BrainEngine-Duel.html` | Standalone game with a strategy switch and turn history. |
+| `BrainEngine-Duel.html` | Single-player arena, guided practice and fight review. |
 | `BrainEngine-Duel-Pilot.html` | Participant entry point with opponent identities hidden. |
 | `BrainEngine-Duel-Pilot.zip` | Both HTML files, [facilitator guide](docs/pilot.md) and local report tool. |
 | `BrainEngine-Duel-Unity.zip` | C# sources and editor menu to create the arena and build a player. [Unity setup](docs/unity.md). |
 
-Use the participant file for a blind comparison. Each player rates two opponents and can request a rematch. An explicit download saves the paired sessions as one JSON file. Keep completed forms outside Git. The pilot needs actual players before it can answer the opening question.
+Use the participant file for a blind comparison. Each player rates two opponents and can request a rematch. An explicit download saves the paired sessions as one JSON file. Keep completed forms outside Git. The report keeps real-time and archived turn-based playtests separate.
 
 ## Use the C# opponent
 
@@ -36,16 +49,27 @@ Use the participant file for a blind comparison. Each player rates two opponents
 ```csharp
 using BrainEngine.Duel;
 
-var arena = new DuelArena(seed: 41, adaptive: true, reactionTicks: 6);
-// The response is already locked at this point.
-arena.Submit(DuelAction.Attack, tick: 10);
-if (arena.Resolve(tick: 16))
-    System.Console.WriteLine($"{arena.LastTurn.Response} via {arena.LastTurn.Reason}");
+var fight = new ArcadeFight(seed: 41, adaptive: true);
+
+// Simulate up to two seconds of holding guard against the opening attack.
+while (!fight.RoundOver && fight.Tick < 2 * ArcadeFight.TicksPerSecond && fight.Player.CounterTicks == 0)
+    fight.Step(FightInput.Guard);
+
+if (fight.Player.CounterTicks > 0)
+{
+    fight.Step(FightInput.Guard | FightInput.Punch);
+    int contact = fight.Player.HitFrame;
+    for (int i = 0; i < contact; i++)
+        fight.Step(FightInput.None);
+    System.Console.WriteLine($"Rival HP after contact: {fight.Rival.Hp}");
+}
 ```
 
-Poll `Resolve` from the game clock. After the round, call `NextRound(tick)` to retain memory. Create a new arena for another series. For a different game loop, use [DuelSession](Runtime/DuelSession.cs) directly.
+In a game loop, call [ArcadeFight.Step](Runtime/ArcadeFight.cs) once per simulation tick at 60 Hz. Pass held controls every tick and attack or heal only on the press tick. Use `Step(playerInput, rivalInput)` to script both fighters. When `RoundOver` is true and `Finished` is false, call `NextRound()` to retain the opponent's memory. Construct a new fight for a fresh match.
 
-## Watch the switch
+## Replay the original prediction example
+
+The original 24-turn recording still checks the predictor used by the arcade game. [DuelSession](Runtime/DuelSession.cs) manages forecasts and policy history. [DuelArena](Runtime/DuelArena.cs) preserves the turn-based rules for existing integrations and replay checks.
 
 From the repository root, run the recorded example with Python 3.11 or newer. Playback uses only the standard library and runs offline.
 
@@ -83,15 +107,16 @@ After installing the pinned Python model above, use .NET 8 SDK and Node 22 from 
 ```sh
 work=$(mktemp -d)
 .venv/bin/python tests/generate_cases.py > "$work/extended.json"
-dotnet run -c Release --project tests -- reference/duel-v1.json "$work/extended.json" "$work/matches.json"
+dotnet run -c Release --project tests -- reference/duel-v1.json "$work/extended.json" "$work/matches.json" "$work/arcade.json"
 node tests/check-web.cjs reference/duel-v1.json "$work/extended.json"
 node tests/check-arena.cjs "$work/matches.json"
+node tests/check-arcade.cjs "$work/arcade.json"
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-Both implementations compare 24 recorded turns and 1,600 generated turns with Python. The browser engine also replays eight complete C# series, checking responses, decision reasons, health, cooldown and scoring. The [workflow](.github/workflows/replay.yml) builds the packages and plays a synthetic pilot in offline Chrome through JSON export and analysis. Unity Editor and standalone Unity players require separate verification.
+Both implementations compare 24 recorded turns and 1,600 generated turns with Python. The browser engine replays eight archived C# series and compares real-time matches tick by tick, including positions, attacks, HP, guard, healing charges, counter windows and scores. The [workflow](.github/workflows/replay.yml) builds the packages and plays a synthetic pilot in offline Chrome through JSON export and analysis. Unity Editor and standalone Unity players require separate verification.
 
-Run `dotnet run -c Release --project benchmark` to measure the median and 95th percentile of a warmed-up decision on your machine. It times selection, release and feedback at zero delay. Rendering, arena scoring and session creation are outside the measurement.
+Run `dotnet run -c Release --project benchmark` to measure the median and 95th percentile of a warmed-up `DuelSession` decision on your machine. It times selection, release and feedback at zero delay. Rendering, arena scoring and session creation are outside the measurement.
 
 ## Related projects
 

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#090d18">
-  <title>BrainEngine Duel · Арена</title>
+  <meta name="theme-color" content="#090e18">
+  <title>BrainEngine Duel · Ночная арена</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,63 +14,80 @@
       <svg viewBox="0 0 40 34" aria-hidden="true"><path fill="#5df4ec" d="M9 2h13l-4 7h-5L5 23H0zm13 10h6L16 32H4l4-7h5z"/><path fill="#ff9365" d="M26 2h13l-4 7h-6L17 29l-1 2 9-22zM32 12h6L27 32h-6z"/></svg>
       <h1>BrainEngine <em>Duel</em></h1>
     </div>
-    <nav aria-label="Управление">
-      <button id="pilot" class="utility"><svg viewBox="0 0 24 24"><path d="M5 21V4m0 0q4-3 8 0t7 0v10q-3 3-7 0t-8 0"/></svg><span>Пилот</span></button>
-      <button id="sound" class="utility" aria-label="Включить звук" title="Звук" aria-pressed="false">
+    <nav aria-label="Управление боем">
+      <button id="pause" class="utility" disabled title="Пауза (P)" aria-label="Пауза">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
+      <button id="sound" class="utility" title="Звук" aria-label="Включить звук" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="muted" d="m17 10 5 5m0-5-5 5"/><path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
       </button>
-      <button id="help" class="utility" aria-label="Как играть" title="Как играть"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.8q-1.8 1.1-1.8 2.5m0 2.8v.2"/></svg></button>
+      <button id="help" class="utility" title="Как играть" aria-label="Как играть"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.8q-1.8 1.1-1.8 2.5m0 2.8v.2"/></svg><span>Как играть</span></button>
     </nav>
   </header>
-  <section class="arena" aria-label="Арена">
-    <canvas id="scene" width="480" height="188" aria-label="Голубой и оранжевый роботы на крыше над ночным городом"></canvas>
+  <section class="arena" aria-label="Ночная арена">
+    <div class="view"><canvas id="scene" width="1800" height="900" aria-label="Вега слева в бирюзовой броне, Оникс справа в оранжевой"></canvas></div>
     <div class="hud">
       <div class="fighter" id="left">
-        <div class="caption"><strong>Вы</strong><span class="wins" aria-label="Победы игрока"></span><b id="hp1">100</b></div>
-        <div class="health"><span></span></div>
+        <div class="caption"><strong>Вега</strong><span class="owner">Вы</span><span class="wins"></span><b id="php">100</b></div>
+        <div class="health"><i></i><span></span></div>
+        <div class="aux"><span class="shield">Блок</span><div class="meter"><i></i></div><span class="charges"></span></div>
       </div>
-      <div class="center"><strong id="round">Раунд 1/3</strong><span id="turn">Ход 01/12</span></div>
+      <div class="clock"><strong id="timer">60</strong><span id="round">Раунд 1</span></div>
       <div class="fighter" id="right">
-        <div class="caption"><strong>Соперник</strong><span class="wins" aria-label="Победы соперника"></span><b id="hp2">100</b></div>
-        <div class="health"><span></span></div>
+        <div class="caption"><strong>Оникс</strong><span class="owner">Бот</span><span class="wins"></span><b id="rhp">100</b></div>
+        <div class="health"><i></i><span></span></div>
+        <div class="aux"><span class="shield">Блок</span><div class="meter"><i></i></div><span class="charges"></span></div>
       </div>
     </div>
-    <div id="finish" hidden>
-      <span id="roundResult"></span>
-      <h2 id="verdict"></h2>
-      <p id="score"></p>
-      <button class="primary" id="advance">Следующий раунд</button>
+    <div id="signal" hidden><span></span><i></i></div>
+    <div id="overlay">
+      <div class="panel">
+        <div id="result" hidden>
+          <div id="outcome"></div>
+          <h2 id="verdict"></h2>
+          <p id="summary"></p>
+        </div>
+        <div class="gate">
+          <button class="primary" id="start"><svg viewBox="0 0 16 16"><path d="M3 1 15 8 3 15Z"/></svg>Начать бой</button>
+          <button class="secondary" id="train">Обучение</button>
+          <button class="primary" id="advance" hidden>Следующий раунд</button>
+          <button class="secondary" id="back" hidden>В меню</button>
+        </div>
+      </div>
     </div>
   </section>
-  <div class="status">
-    <div id="feedback" role="status" aria-live="polite"></div>
-    <div id="distance"></div>
-  </div>
-  <section class="moves" aria-label="Ваши действия">
-    <button class="move" data-move="attack" style="--accent:#ff976f"><kbd>1</kbd>
-      <svg viewBox="0 0 32 32"><path d="M18 2h9L17 14h9L8 31l5-13H5z"/></svg><b>Удар</b><small>Ловит уклонение</small></button>
-    <button class="move" data-move="block" style="--accent:#62cedf"><kbd>2</kbd>
-      <svg viewBox="0 0 32 32"><path d="M16 2 28 6v10q-2 9-12 14Q6 25 4 16V6zm0 4v20q8-5 8-11V9z" fill-rule="evenodd"/></svg><b>Блок</b><small>Отражает удар</small></button>
-    <button class="move" data-move="dodge" style="--accent:#b0a1ff"><kbd>3</kbd>
-      <svg viewBox="0 0 32 32"><path d="M2 6h7l7 10-7 10H2l7-10zm13 0h7l7 10-7 10h-7l7-10z"/></svg><b>Уклонение</b><small>Обходит блок</small></button>
-    <button class="move" data-move="heal" style="--accent:#78e3aa"><kbd>4</kbd>
-      <svg viewBox="0 0 32 32"><path d="M11 3h10v8h8v10h-8v8H11v-8H3V11h8z"/></svg><b>Лечение</b><small id="healText">+12 HP</small></button>
-    <button class="move" data-move="idle" style="--accent:#ffda7b"><kbd>5</kbd>
-      <svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="m16 1 14 15-14 15L2 16zm0 5L7 16l9 10 9-10zm0 5 5 5-5 5-5-5z"/></svg><b>Фокус</b><small>+4 HP и перезарядка</small></button>
+  <div id="tip" role="status"><i></i><strong id="cue">Ваша цель</strong><span id="hint">Выиграйте два раунда. Научитесь блокировать и отвечать в обучении.</span></div>
+  <section class="controls" aria-label="Приёмы">
+    <div class="directions">
+      <button data-key="1" aria-label="Шаг влево"><kbd>A</kbd><svg viewBox="0 0 32 32"><path d="m15 6 3 3-5 5h14v4H13l5 5-3 3L5 16z"/></svg></button>
+      <button data-key="2" aria-label="Шаг вправо"><kbd>D</kbd><svg viewBox="0 0 32 32"><path d="m17 6-3 3 5 5H5v4h14l-5 5 3 3 10-10z"/></svg></button>
+    </div>
+    <button data-key="4" class="move" id="punch"><kbd>J</kbd>
+      <svg viewBox="0 0 32 32"><path d="M8 3h4v9h2V2h4v10h2V3h4v10h2V6h4v11l-5 7v5H10v-5l-6-7V9h2v7l5 2h6v-3H8z"/></svg>
+      <span><b>Рука</b><small>Быстрый удар</small></span></button>
+    <button data-key="8" class="move" id="kick"><kbd>K</kbd>
+      <svg viewBox="0 0 32 32"><path d="M4 4h11l-3 9 5 3 9-7 3 3-9 12-12-3L2 13zm15 20 11-12 1 4-8 11z"/></svg>
+      <span><b>Нога</b><small>Сильный удар</small></span></button>
+    <button data-key="16" class="move" id="guard"><kbd>Space</kbd>
+      <svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="M16 2 29 7v9q-3 10-13 14Q5 25 3 16V7zm0 4v19q7-4 9-10V9z"/></svg>
+      <span><b>Блок</b><small>Удерживайте</small></span></button>
+    <button data-key="32" class="move" id="heal"><kbd>L</kbd>
+      <svg viewBox="0 0 32 32"><path d="M11 3h10v8h8v10h-8v8H11v-8H3V11h8z"/></svg>
+      <span><b>Лечение</b><small id="healText">+24 HP · 2 заряда</small></span></button>
   </section>
   <footer>
     <button id="adapt" role="switch" aria-checked="true"><i></i>Адаптация</button>
-    <span id="series" hidden></span>
-    <button id="analysis" aria-expanded="false" aria-controls="inspector"><svg viewBox="0 0 24 24"><path d="M4 19V9m7 10V4m7 15v-7"/></svg>Разбор ходов</button>
-    <button id="reset" aria-label="Начать заново" title="Начать заново"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg><span>Заново</span></button>
+    <span id="mode" hidden></span>
+    <button id="analysis" aria-expanded="false" aria-controls="inspector" disabled><svg viewBox="0 0 24 24"><path d="M4 19V9m7 10V4m7 15v-7"/></svg>Разбор боя</button>
+    <button id="reset" aria-label="Начать сначала" title="Начать сначала"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg><span>Сначала</span></button>
   </footer>
   <section id="inspector" hidden></section>
 </main>
 <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
 <script src="engine.js"></script>
-<script src="arena.js"></script>
-<script src="skyline.js"></script>
-<script src="art.js"></script>
+<script src="combat.js"></script>
+<script src="stage.js"></script>
+<script src="fighters.js"></script>
+<script src="survey.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
